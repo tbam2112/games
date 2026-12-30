@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Splat in the park</title>
-<meta name="claude:search" content="A playable prototype of a Battleship-style game set in a park, drawn on a half-folded iPhone Duo. The opponent's park stands on the upright screen and yours lies on the flat one. Place a picnic, bench, hot dog cart, dog walker and stroller, then trade shots with a computer opponent using a gull, a V of geese or a scatter of pigeons that refill later in the game. Sunny yellow page, bird's-eye park art.">
+<meta name="claude:search" content="A playable prototype of a Battleship-style game set in a park, drawn on a half-folded iPhone Duo. In the Duo layout birds cross the upright sky and you aim on the flat screen; in the computer layout the two parks sit one above the other. Place a picnic, bench, hot dog cart, dog walker and stroller, then trade shots with a computer opponent using a gull, a V of geese or a scatter of pigeons. Sunny yellow page, bird's-eye park art.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Grandstander:wght@700;800&display=swap">
 <style>
@@ -64,6 +64,9 @@ header h1{font-size:clamp(32px,5vw,46px)}header p{margin:0;max-width:46ch}
 .todo{list-style:none;margin:0;padding:0;width:40%;flex:none;display:flex;align-items:center;gap:3%}
 .todo li{filter:brightness(0) opacity(.5);flex:var(--n) 1 0}.todo li.got{filter:none}
 .todo svg{display:block;width:100%;height:auto;max-height:36px;overflow:visible}
+.tag{font:700 max(13px,2.3cqw)/1 Figtree,sans-serif;margin:0 0 6px;color:#fff}
+.mini,.hid{position:absolute;bottom:4%}.mini{left:3%;width:50%}.mini .tag{color:#17361f}.mini .board{width:100%;height:auto;aspect-ratio:10/6;border:2px solid #fff}
+.hid{right:3%;width:41%}.hid .todo{width:100%}
 /* page controls */
 .opts{padding-block:20px 34px;display:flex;flex-wrap:wrap;gap:14px 26px;align-items:end;position:relative;z-index:2}
 fieldset{border:0;margin:0;padding:0}legend{font-weight:700;padding:0 0 6px}
@@ -93,10 +96,11 @@ body.fill{overflow:hidden}
 <div class="half flat"><div class="scr"><div class="view" id="flV"></div><div class="fx" id="flF"></div></div></div>
 </div></div>
 <div class="opts">
+<fieldset><legend>Play it on</legend><div class="seg"><button id="on-duo">iPhone Duo</button><button id="on-pc">Computer</button></div></fieldset>
 <fieldset><legend>View</legend><div class="seg"><button id="v-tilt">Laptop fold</button><button id="v-flat">Straight on</button><button id="v-fill">Fill screen</button></div></fieldset>
 <button class="pill" id="walk"></button><button class="pill" id="snd"></button><button class="pill" id="new">New game</button>
 </div>
-<div class="birds"><div class="in"><h2>Three ways to drop</h2><div class="tri" id="tri"></div><p class="rule">You start with one flock of geese and one of pigeons. After eight turns each, both players get one more of each. Any you saved are still yours, so spend early or hold on.</p></div></div>
+<div class="birds"><div class="in"><h2>Three ways to drop</h2><div class="tri" id="tri"></div><p class="rule">You start with one flock of geese and one of pigeons. Every eight turns, both players get one more of each. Any you saved are still yours, so spend early or hold on.</p></div></div>
 <script>
 {
 const $=i=>document.getElementById(i),W=10,H=6,wait=ms=>new Promise(r=>setTimeout(r,ms)),rnd=n=>Math.floor(Math.random()*n);
@@ -118,47 +122,59 @@ const bird=(k)=>{const [b,w,h,bk]={gull:['#fff','#aeb9c2','#fff','#f5a01d'],goos
 return k=='goose'?`<svg viewBox="0 0 100 70"><path d="M6 44L24 36 24 50Z" fill="#fff"/><ellipse cx="42" cy="44" rx="25" ry="12" fill="${b}"/><path d="M58 40Q76 40 84 32" stroke="${h}" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="86" cy="30" r="7" fill="${h}"/><path d="M80 34q4 4 8 1" stroke="#fff" stroke-width="4" fill="none"/><path d="M92 28l8 3-8 3z" fill="${bk}"/><path class="wing" d="M32 40Q24 14 34 4Q50 18 54 40Z" fill="${w}"/></svg>`
 :`<svg viewBox="0 0 100 70"><path d="M8 42L30 36 28 50Z" fill="${w}"/><ellipse cx="48" cy="44" rx="25" ry="14" fill="${b}"/><circle cx="72" cy="35" r="11" fill="${h}"/><circle cx="76" cy="33" r="2.5" fill="#1d1512"/><path d="M82 32l14 4-14 4z" fill="${bk}"/><path class="wing" d="M34 42Q22 14 36 3Q56 16 60 42Z" fill="${w}"/></svg>`};
 /* ---------- rules ---------- */
-const REFILL=8; /* turns each before both sides get one more of each flock; unused ones are kept */
+const REFILL=8; /* every this many turns each, both sides get one more of each flock; unused ones are kept */
 const WPN={gull:{n:'Gull',bird:'gull'},geese:{n:'Geese',bird:'goose'},pigeons:{n:'Pigeons',bird:'pigeon'}};
-const cells=p=>{const t=T[p.t],w=p.r?t.h:t.w,h=p.r?t.w:t.h,o=[];for(let j=0;j<h;j++)for(let i=0;i<w;i++)o.push([p.x+i,p.y+j]);return o};
+const cells=p=>{const t=T[p.t],w=p.r%2?t.h:t.w,h=p.r%2?t.w:t.h,o=[];for(let j=0;j<h;j++)for(let i=0;i<w;i++)o.push([p.x+i,p.y+j]);return o};
 const inn=(x,y)=>x>=0&&y>=0&&x<W&&y<H,id=(x,y)=>y*W+x;
 const fits=(ps,p)=>{const tk=new Set(ps.filter(q=>q!==p).flatMap(q=>cells(q).map(c=>id(...c))));return cells(p).every(c=>inn(...c)&&!tk.has(id(...c)))};
-const scatter=()=>{const ps=[];T.forEach((_,t)=>{let p;do p={t,x:rnd(W),y:rnd(H),r:rnd(2)};while(!fits(ps,p));ps.push(p)});return ps};
+const scatter=()=>{const ps=[];T.forEach((_,t)=>{let p;do p={t,x:rnd(W),y:rnd(H),r:rnd(4)};while(!fits(ps,p));ps.push(p)});return ps};
 const side=()=>({ps:scatter(),mk:{},sp:{geese:1,pigeons:1}});
 const fresh=()=>({phase:'set',n:0,me:side(),foe:side(),turn:'me',wpn:'gull',dir:0,aim:null,say:'Set up your park',sub:'Drag things to move them. Tap one to turn it.'});
+/* Every place the stroller may go next. Straight ahead or back: one or two tiles. Turning: one end stays put and
+   the other swings to a tile touching it. It never enters or crosses a tile with poop on it or another thing. */
+const DIR=[[1,0],[0,1],[-1,0],[0,-1]];
+function rolls(s,p){const taken=new Set(s.ps.filter(q=>q!==p).flatMap(q=>cells(q).map(c=>id(...c)))),free=([x,y])=>inn(x,y)&&!s.mk[id(x,y)]&&!taken.has(id(x,y));
+ if(cells(p).some(c=>s.mk[id(...c)]))return[];
+ const add=([x,y],[i,j],n=1)=>[x+i*n,y+j*n],d=DIR[p.r],back=p.r<2?[p.x,p.y]:add([p.x,p.y],d,-1),front=add(back,d),at=(b,r)=>{const f=add(b,DIR[r]);return{x:Math.min(b[0],f[0]),y:Math.min(b[1],f[1]),r}},o=[];
+ for(const[end,g]of[[front,1],[back,-1]])for(let n=1;n<3&&free(add(end,d,g*n));n++)o.push(at(add(back,d,g*n),p.r));
+ for(const q of[(p.r+1)%4,(p.r+3)%4])for(const pivot of[front,back])if(free(add(pivot,DIR[q])))o.push(at(pivot,q));
+ return o}
 const down=(s,p)=>cells(p).every(c=>s.mk[id(...c)]=='hit');
 const zone=(w,a,d)=>{const x=a%W,y=Math.floor(a/W);if(w=='gull')return[a];
  let o=[];if(w=='geese')o=[[0,0],[-1,-1],[-1,1]].map(([i,j])=>{for(let k=0;k<d;k++)[i,j]=[-j,i];return[x+i,y+j]});
  else for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)o.push([x+i,y+j]);return o.filter(c=>inn(...c)).map(c=>id(...c))};
 const shots=(w,a,d)=>{const z=zone(w,a,d);if(w!='pigeons')return z;const o=[];while(o.length<3&&z.length)o.push(z.splice(rnd(z.length),1)[0]);return o};
-let S=fresh(),busy=false,run=0,cfg={view:innerWidth<=600?'flat':'tilt',walk:false,snd:true};
+let rolled=null,S=fresh(),busy=false,run=0,cfg={on:matchMedia('(pointer:coarse)').matches?'duo':'pc',view:innerWidth<=600?'flat':'tilt',walk:false,snd:true};
 /* ---------- drawing ---------- */
 const piece=(p,i)=>{const t=T[p.t];return`<div class="pc" data-p="${i}" title="${t.n}" style="left:${p.x*10}%;top:${p.y*100/6}%;width:${t.w*10}%;height:${t.h*100/6}%;transform:${turn(p)}">${art(p.t)}</div>`};
-const turn=p=>p.r?`translateX(${T[p.t].h/T[p.t].w*100}%) rotate(90deg)`:'none';
+const turn=p=>{const t=T[p.t];return['none',`translateX(${t.h/t.w*100}%) rotate(90deg)`,'translate(100%,100%) rotate(180deg)',`translateY(${t.w/t.h*100}%) rotate(-90deg)`][p.r]};
 const lawn=foe=>`<svg class="bgart" viewBox="0 0 1000 600" preserveAspectRatio="none"><path d="${foe?'M0 90C260 60 300 330 560 300S800 480 1000 430V520C780 570 720 390 540 395S220 200 0 185Z':'M700 0C640 180 420 170 380 330S160 480 130 600H230C250 520 440 500 480 370S760 230 800 0Z'}" fill="#f1dda0"/><path d="${foe?'M640 60c80-50 250-40 270 40s-90 110-170 90-170-90-100-130z':'M690 390c70-50 230-40 240 40s-80 110-150 90-160-90-90-130z'}" fill="#5fc3df"/><path d="${foe?'M700 80q80-22 150 10':'M740 410q70-20 130 12'}" stroke="#fff9" stroke-width="7" fill="none" stroke-linecap="round"/>${(foe?[[90,470],[190,530],[420,90],[930,250]]:[[70,90],[170,160],[560,540],[930,90]]).map(([x,y])=>`<circle cx="${x+7}" cy="${y+10}" r="46" fill="#0002"/><circle cx="${x}" cy="${y}" r="46" fill="#3f9246"/><circle cx="${x-12}" cy="${y-13}" r="26" fill="#5caf52"/>`).join('')}</svg>`;
 function board(who,o){const s=S[who],foe=who=='foe',show=s.ps.map((p,i)=>!foe||down(s,p)||S.phase=='end'?piece(p,i):'').join('');
  const z=o.can&&S.aim!=null?zone(S.wpn,S.aim,S.dir):[];let c='';
- for(let i=0;i<60;i++)c+=`<button class="cell${i===S.aim&&o.can?' aim':z.includes(i)?' zone':''}" data-c="${i}" ${o.can?`id="c${i}"`:'disabled'} aria-label="${'ABCDEFGHIJ'[i%W]}${Math.floor(i/W)+1}${s.mk[i]?', '+s.mk[i]:''}"></button>`;
+ if(!o.mini)for(let i=0;i<60;i++)c+=`<button class="cell${i===S.aim&&o.can?' aim':z.includes(i)?' zone':''}" data-c="${i}" ${o.can?`id="c${i}"`:'disabled'} aria-label="${'ABCDEFGHIJ'[i%W]}${Math.floor(i/W)+1}${s.mk[i]?', '+s.mk[i]:''}"></button>`;
  return`<div class="board">${lawn(foe)}<div class="cells">${c}</div>${show}${Object.entries(s.mk).map(([i,m])=>`<div class="mk" style="left:${i%W*10}%;top:${Math.floor(i/W)*100/6}%">${splat(m=='hit',+i)}</div>`).join('')}</div>`}
 const ground=(who,strip,o)=>`<div class="ground ${who} ${o.can?'can':''} ${o.set?'set':''}"><div class="cols">${[...'ABCDEFGHIJ'].map(x=>`<b>${x}</b>`).join('')}</div><div class="rowwrap"><div class="rows">${[1,2,3,4,5,6].map(x=>`<b>${x}</b>`).join('')}</div>${board(who,o)}</div><div class="strip">${strip}</div></div>`;
 const cloud=(x,y,k)=>`<path transform="translate(${x} ${y}) scale(${k})" d="M0 40a22 22 0 0 1 14-41a34 34 0 0 1 62-12a27 27 0 0 1 42 17a19 19 0 0 1 2 36z" fill="#fff" opacity=".9"/>`;
 const tree=(x,y,r,c)=>`<rect x="${x-5}" y="${y}" width="10" height="${r*1.7}" fill="#6b4425"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${r*.55}" fill="#fff2"/>`;
-const sky=()=>`<svg class="bgart" viewBox="0 0 1000 710" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#58b9ee"/><stop offset="1" stop-color="#d6f1ee"/></linearGradient></defs><rect width="1000" height="710" fill="url(#g)"/><circle cx="880" cy="105" r="58" fill="#ffdf57"/>${cloud(610,150,1.25)}${cloud(90,300,.9)}${cloud(800,270,.8)}<path d="M0 470V400h50v-50h60v70h50v-110h70v90h70v-60h50v100h90v-130h60v-30h20v30h30v120h80v-80h70v90h60v-120h70v70h60v-40h80v90h30v80z" fill="#9fd0d8"/><path d="M0 480q90-70 190-20t210-10 200 10 190-15 210 15v250H0z" fill="#6bb58a"/>${[[60,470,46],[170,490,36],[320,476,44],[470,492,34],[600,476,46],[730,490,36],[850,474,44],[960,488,40]].map(([x,y,r],i)=>tree(x,y,r,i%2?'#3f9246':'#2f7d43')).join('')}<path d="M0 535q250-40 500-10t500-15v200H0z" fill="#357f48"/></svg>`;
-function skyView(){return sky()+`<h2 class="say" role="status">${S.say}<span class="sub">${S.sub}</span></h2>`}
-const hud=()=>`<p class="stat" role="status">${S.say}<span>${S.sub}</span></p><ul class="todo" aria-label="Still hiding: ${S.foe.ps.filter(p=>!down(S.foe,p)).length}">${S.foe.ps.map(p=>`<li class="${down(S.foe,p)?'got':''}" style="--n:${T[p.t].w}" title="${T[p.t].n}">${art(p.t)}</li>`).join('')}</ul>`;
-const weapons=()=>Object.entries(WPN).map(([k,w])=>`<button id="w-${k}" data-w="${k}" aria-label="${w.n}" aria-pressed="${S.wpn==k}" ${busy||(k!='gull'&&!S.me.sp[k])?'disabled':''}>${bird(w.bird).replace('class="wing"','')}<span class="nm">${w.n}</span>${k=='gull'?'':`<small>${S.me.sp[k]?'×'+S.me.sp[k]:S.full?'used':'in '+(REFILL-S.n)}</small>`}</button>`).join('')+(S.wpn=='geese'?`<button id="turn" ${busy?'disabled':''}>Turn</button>`:'')+`<button class="go" id="drop" ${busy||S.aim==null?'disabled':''}>Drop</button>`;
-function draw(){const f=document.activeElement?.id,can=S.phase=='play'&&S.turn=='me'&&!busy;
- const strip=S.phase=='set'?`<button id="shuf">Shuffle</button><button class="go" id="start">Open the park</button>`:S.phase=='end'?`<p>${S.win?'Their park is a mess':'Better luck next picnic'}</p><button class="go" id="again">Play again</button>`:weapons();const quit=cfg.view=='fill'?'<button id="exit">Exit</button>':'';
- $('upV').innerHTML=S.phase=='set'?skyView():ground('foe',hud(),{can});
- $('flV').innerHTML=ground('me',strip.replace('<button class="go"',quit+'<button class="go"'),{set:S.phase=='set'});
+const sky=()=>`<svg class="bgart" viewBox="0 0 1000 710" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#58b9ee"/><stop offset="1" stop-color="#d6f1ee"/></linearGradient></defs><rect width="1000" height="710" fill="url(#g)"/><circle cx="880" cy="105" r="58" fill="#ffdf57"/>${cloud(610,150,1.25)}${cloud(90,300,.9)}${cloud(800,270,.8)}<path d="M0 470V400h50v-50h60v70h50v-110h70v90h70v-60h50v100h90v-130h60v-30h20v30h30v120h80v-80h70v90h60v-120h70v70h60v-40h80v90h30v80z" fill="#9fd0d8"/><path d="M0 480q90-70 190-20t210-10 200 10 190-15 210 15v250H0z" fill="#6bb58a"/>${[[60,470,46],[170,490,36],[320,476,44],[470,492,34],[600,476,46],[730,490,36],[850,474,44],[960,488,40]].map(([x,y,r],i)=>tree(x,y,r,i%2?'#3f9246':'#2f7d43')).join('')}<path d="M0 535q250-40 500-10t500-15v200H0z" fill="#2c6f3e"/></svg>`;
+function skyView(){return sky()+`<h2 class="say" role="status">${S.say}<span class="sub">${S.sub}</span></h2>`+(S.phase=='set'?'':`<div class="mini me"><p class="tag">Your park</p>${board('me',{mini:1})}</div><div class="hid"><p class="tag">Still hiding in theirs</p>${todo()}</div>`)}
+const todo=()=>`<ul class="todo" aria-label="Still hiding: ${S.foe.ps.filter(p=>!down(S.foe,p)).length}">${S.foe.ps.map(p=>`<li class="${down(S.foe,p)?'got':''}" style="--n:${T[p.t].w}" title="${T[p.t].n}">${art(p.t)}</li>`).join('')}</ul>`;
+const hud=()=>`<p class="stat" role="status">${S.say}<span>${S.sub}</span></p>${todo()}`;
+const weapons=()=>Object.entries(WPN).map(([k,w])=>`<button id="w-${k}" data-w="${k}" aria-label="${w.n}" aria-pressed="${S.wpn==k}" ${busy||(k!='gull'&&!S.me.sp[k])?'disabled':''}>${bird(w.bird).replace('class="wing"','')}<span class="nm">${w.n}</span>${k=='gull'?'':`<small>${S.me.sp[k]?'×'+S.me.sp[k]:S.n%REFILL?'in '+(REFILL-S.n%REFILL):'now'}</small>`}</button>`).join('')+(S.wpn=='geese'?`<button id="turn" ${busy?'disabled':''}>Turn</button>`:'')+`<button class="go" id="drop" ${busy||S.aim==null?'disabled':''}>Drop</button>`;
+let shown='me';
+function draw(){const f=document.activeElement?.id,can=S.phase=='play'&&S.turn=='me'&&!busy,duo=cfg.on=='duo',set=S.phase=='set',flat=set||!duo||S.turn=='foe'&&S.phase=='play'?'me':'foe';
+ const strip=S.phase=='set'?`<button id="shuf">Shuffle</button><button class="go" id="start">Open the park</button>`:S.phase=='end'?`<p>${S.win?'Their park is a mess':'Better luck next picnic'}</p><button class="go" id="again">Play again</button>`:duo&&S.turn=='foe'?'<p>Your park. Duck!</p>':weapons();const quit=cfg.view=='fill'?'<button id="exit">Exit</button>':'';
+ $('upV').innerHTML=set||duo?skyView():ground('foe',hud(),{can});
+ $('flV').innerHTML=ground(flat,strip.replace('<button class="go"',quit+'<button class="go"'),{set,can:can&&duo});if(shown!=flat&&!calm&&!set)$('flV').firstChild.animate([{transform:'translateY(-100%)'},{transform:'none'}],{duration:380,easing:'ease-out'});shown=flat;
+ for(const k of['duo','pc'])$('on-'+k).ariaPressed=cfg.on==k;
  for(const k of['tilt','flat','fill'])$('v-'+k).ariaPressed=cfg.view==k;
  $('duo').classList.toggle('tilt',cfg.view=='tilt');document.body.classList.toggle('fill',cfg.view=='fill');
- $('walk').ariaPressed=cfg.walk;$('walk').textContent='Stroller keeps rolling: '+(cfg.walk?'on':'off');$('snd').ariaPressed=cfg.snd;$('snd').textContent='Sound: '+(cfg.snd?'on':'off');
+ $('walk').ariaPressed=cfg.walk;$('walk').textContent='Stroller walks: '+(cfg.walk?'on':'off');$('snd').ariaPressed=cfg.snd;$('snd').textContent='Sound: '+(cfg.snd?'on':'off');
  if(f&&document.activeElement?.id!=f)$(f)?.focus({preventScroll:true})}
 /* ---------- sound ---------- */
 let ac;function beep(f,g,d,type='sine',v=.12){if(!cfg.snd)return;try{ac??=new AudioContext();ac.resume();const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(g,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start();o.stop(t+d)}catch{}}
 /* ---------- flight: birds cross the upright half, droppings fall over the hinge ---------- */
-async function fly(w,list,who){const onUp=who=='foe',up=$('upF'),fl=$('flF'),land=onUp?up:fl,hide=()=>{};
+async function fly(w,list,who){const onUp=cfg.on=='pc'&&who=='foe',up=$('upF'),fl=$('flF'),land=onUp?up:fl,hide=()=>{};
  if(calm){await wait(300);return list.forEach(i=>mark(who,i))}
  const bw=up.clientWidth,bh=up.clientHeight,bd=(onUp?$('upV'):$('flV')).querySelector('.board'),c=bd.clientWidth/W;let ox=0,oy=0,e=bd;while(e&&!e.classList.contains('view')){ox+=e.offsetLeft;oy+=e.offsetTop;e=e.offsetParent}
  const size=bw*(w=='gull'?.17:.12),base=onUp?bh*.02:bh*.3,dur=w=='gull'?1500:2000;
@@ -171,14 +187,14 @@ async function fly(w,list,who){const onUp=who=='foe',up=$('upF'),fl=$('flF'),lan
 function mark(who,i){const s=S[who];if(s.mk[i])return;const hit=s.ps.some(p=>cells(p).some(c=>id(...c)==i));s.mk[i]=hit?'hit':'miss';hit?(beep(420,70,.22,'square',.08),beep(160,50,.3)):beep(200,70,.14);draw()}
 /* ---------- turns ---------- */
 async function attack(by,w,a,d){const g=run,who=by=='me'?'foe':'me',s=S[who],before=s.ps.filter(p=>down(s,p)).length;busy=true;S.aim=null;if(w!='gull')S[by].sp[w]--;if(by=='me')S.n++;
- const at='ABCDEFGHIJ'[a%W]+(Math.floor(a/W)+1);S.say=by=='me'?`${WPN[w].n} inbound, ${at}`:`They call ${at}`;S.sub=by=='me'?'Watch their park.':w=='gull'?'One gull overhead.':w=='geese'?'Geese, in formation!':'Pigeons. So many pigeons.';draw();
+ const at='ABCDEFGHIJ'[a%W]+(Math.floor(a/W)+1);S.say=by=='me'?`${WPN[w].n} inbound, ${at}`:`They call ${at}`;S.sub=by=='me'?cfg.on=='duo'?'Watch the hinge.':'Watch their park.':w=='gull'?'One gull overhead.':w=='geese'?'Geese, in formation!':'Pigeons. So many pigeons.';draw();
  const list=shots(w,a,d),old=new Set(Object.keys(s.mk).map(Number));await fly(w,list,who);if(g!=run)return;
  const hits=list.filter(i=>!old.has(i)&&s.mk[i]=='hit').length,gone=s.ps.filter(p=>down(s,p)),nu=gone.length>before;
  S.say=hits?(hits>1?`${hits} hits!`:'Hit!'):'Miss';S.sub=nu?(by=='me'?`You covered their whole ${T[gone.find(p=>cells(p).some(c=>list.includes(id(...c)))).t].n.toLowerCase()}.`:'They covered one of your things completely.'):hits?(by=='me'?'Someone over there is not happy.':'Right on the head.'):'Only grass.';draw();await wait(1300);if(g!=run)return;
  if(gone.length==T.length){S.phase='end';S.win=by=='me';S.say=S.win?'You win the park':'They win this one';S.sub=S.win?'Everything they own needs a wash.':'Everything you own needs a wash.';busy=false;return draw()}
- if(by=='foe'&&cfg.walk)for(const k of['me','foe']){const q=S[k],p=q.ps.find(p=>p.t==4);const clean=z=>cells(z).every(c=>!q.mk[id(...c)]);if(clean(p)){const o=[[1,0],[-1,0],[0,1],[0,-1]].map(([i,j])=>({...p,x:p.x+i,y:p.y+j})).filter(n=>fits(q.ps.filter(z=>z!=p),n)&&clean(n));if(o.length)Object.assign(p,o[rnd(o.length)])}}
+ if(by=='foe'&&cfg.walk)for(const k of['me','foe']){const p=S[k].ps.find(p=>p.t==4),o=rolls(S[k],p),was={left:p.x*10+'%',top:p.y*100/6+'%'};if(o.length){Object.assign(p,o[rnd(o.length)]);if(k=='me')rolled=was}}
  if(by=='me'){S.turn='foe';foeTurn()}else yours()}
-function yours(){S.turn='me';busy=false;const more=S.n==REFILL&&!S.full;if(more){S.full=true;for(const k of['me','foe'])for(const f in S[k].sp)S[k].sp[f]++}if(S.wpn!='gull'&&!S.me.sp[S.wpn])S.wpn='gull';S.say='Your turn';S.sub=more?'Fresh flocks! One more geese and pigeons each.':'Pick a bird, tap their park, then Drop.';draw()}
+function yours(){S.turn='me';busy=false;const more=S.n>0&&S.n%REFILL==0;if(more){for(const k of['me','foe'])for(const f in S[k].sp)S[k].sp[f]++}if(S.wpn!='gull'&&!S.me.sp[S.wpn])S.wpn='gull';S.say='Your turn';S.sub=more?'Fresh flocks! One more geese and pigeons each.':'Pick a bird, tap their park, then Drop.';draw();if(rolled&&!calm)document.querySelector('.me .pc[data-p="4"]')?.animate([rolled,{}],{duration:600,easing:'ease-in-out'});rolled=null}
 async function foeTurn(){const g=run;busy=true;S.say='Their turn';S.sub='Here come the birds.';draw();await wait(900);if(g!=run)return;
  const s=S.me,open=Object.keys(s.mk).map(Number).filter(i=>s.mk[i]=='hit'&&!s.ps.some(p=>down(s,p)&&cells(p).some(c=>id(...c)==i)));
  let near=open.flatMap(i=>[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[i%W+a,Math.floor(i/W)+b])).filter(c=>inn(...c)).map(c=>id(...c)).filter(i=>!s.mk[i]);
@@ -196,13 +212,14 @@ $('duo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 $('duo').addEventListener('keydown',e=>{const c=e.target.dataset?.c,d={ArrowRight:1,ArrowLeft:-1,ArrowDown:W,ArrowUp:-W}[e.key];if(c&&d){e.preventDefault();$('c'+(+c+d))?.focus()}});
 let dr=null;const cellAt=e=>{const c=document.elementsFromPoint(e.clientX,e.clientY).find(n=>n.dataset?.c);return c?[c.dataset.c%W,Math.floor(c.dataset.c/W)]:null};
 $('duo').addEventListener('pointerdown',e=>{const el=e.target.closest('.set .pc');if(!el||dr)return;const c=cellAt(e);if(!c)return;e.preventDefault();const p=S.me.ps[el.dataset.p];dr={el,p,o:{...p},dx:c[0]-p.x,dy:c[1]-p.y,mv:false,id:e.pointerId};el.setPointerCapture(e.pointerId);el.classList.add('drag')});
-$('duo').addEventListener('pointermove',e=>{if(!dr||e.pointerId!=dr.id)return;const c=cellAt(e);if(!c)return;const{p,el}=dr,t=T[p.t],w=p.r?t.h:t.w,h=p.r?t.w:t.h,x=Math.max(0,Math.min(W-w,c[0]-dr.dx)),y=Math.max(0,Math.min(H-h,c[1]-dr.dy));if(x==p.x&&y==p.y)return;dr.mv=true;p.x=x;p.y=y;el.style.left=x*10+'%';el.style.top=y*100/6+'%';el.classList.toggle('bad',!fits(S.me.ps,p))});
+$('duo').addEventListener('pointermove',e=>{if(!dr||e.pointerId!=dr.id)return;const c=cellAt(e);if(!c)return;const{p,el}=dr,t=T[p.t],w=p.r%2?t.h:t.w,h=p.r%2?t.w:t.h,x=Math.max(0,Math.min(W-w,c[0]-dr.dx)),y=Math.max(0,Math.min(H-h,c[1]-dr.dy));if(x==p.x&&y==p.y)return;dr.mv=true;p.x=x;p.y=y;el.style.left=x*10+'%';el.style.top=y*100/6+'%';el.classList.toggle('bad',!fits(S.me.ps,p))});
 const lift=e=>{if(!dr||e.pointerId!=dr.id)return;const{p,o,mv}=dr;dr=null;
- if(!mv&&e.type=='pointerup'){p.r=p.r?0:1;const t=T[p.t],w=p.r?t.h:t.w,h=p.r?t.w:t.h;p.x=Math.min(p.x,W-w);p.y=Math.min(p.y,H-h);if(!fits(S.me.ps,p)){let best=null;for(let y=0;y<=H-h;y++)for(let x=0;x<=W-w;x++){const q={...p,x,y},m=Math.abs(x-o.x)+Math.abs(y-o.y);if(fits(S.me.ps.filter(z=>z!=p),q)&&(!best||m<best.m))best={x,y,m}}best?(p.x=best.x,p.y=best.y):Object.assign(p,o)}}
+ if(!mv&&e.type=='pointerup'){p.r=(p.r+1)%4;const t=T[p.t],w=p.r%2?t.h:t.w,h=p.r%2?t.w:t.h;p.x=Math.min(p.x,W-w);p.y=Math.min(p.y,H-h);if(!fits(S.me.ps,p)){let best=null;for(let y=0;y<=H-h;y++)for(let x=0;x<=W-w;x++){const q={...p,x,y},m=Math.abs(x-o.x)+Math.abs(y-o.y);if(fits(S.me.ps.filter(z=>z!=p),q)&&(!best||m<best.m))best={x,y,m}}best?(p.x=best.x,p.y=best.y):Object.assign(p,o)}}
  else if(!fits(S.me.ps,p))Object.assign(p,o);draw()};
 $('duo').addEventListener('pointerup',lift);$('duo').addEventListener('pointercancel',lift);
 for(const k of['tilt','flat','fill'])$('v-'+k).onclick=()=>{cfg.view=k;draw()};
 const leave=()=>{cfg.view=innerWidth<=600?'flat':'tilt';draw()};addEventListener('keydown',e=>{if(e.key=='Escape'&&cfg.view=='fill')leave()});
+for(const k of['duo','pc'])$('on-'+k).onclick=()=>{if(busy)return;cfg.on=k;draw()};
 $('walk').onclick=()=>{cfg.walk=!cfg.walk;draw()};$('snd').onclick=()=>{cfg.snd=!cfg.snd;draw()};$('new').onclick=reset;
 /* ---------- pattern cards ---------- */
 const pat=(sh,z)=>`<svg class="pat" viewBox="0 0 500 500" aria-hidden="true"><rect width="500" height="500" fill="#62b87a"/>${[...Array(25).keys()].map(i=>`<rect x="${i%5*100}" y="${Math.floor(i/5)*100}" width="100" height="100" fill="${(z||sh).includes(i)?'#ffe14a99':'none'}" stroke="#fff6" stroke-width="3"/>`).join('')}${sh.map(i=>`<svg x="${i%5*100}" y="${Math.floor(i/5)*100}" width="100" height="100" viewBox="0 0 100 100">${splat(false,i)}</svg>`).join('')}</svg>`;
