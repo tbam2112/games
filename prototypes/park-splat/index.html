@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Splat in the park</title>
+<meta name="claude:search" content="A playable prototype of a Battleship-style game set in a park, drawn on a half-folded iPhone Duo. Birds fly across the upright screen and their droppings fall over the hinge onto a grid on the flat screen. Place benches, a picnic and a hot dog cart, then trade shots with a computer opponent using a gull, a V of geese or a scatter of pigeons. Sunny yellow page, bird's-eye park art.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Grandstander:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffcf33,#12291b);--ink:light-dark(#17361f,#fdf3d3);--field:light-dark(#fff6d6,#1d3d29);--btn:light-dark(#17361f,#ffcf33);--btnk:light-dark(#fff6d6,#17361f);--hot:#ef4f37;--shade:light-dark(#d9a50f,#081a10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Grandstander,Figtree,sans-serif;font-weight:800;line-height:1.05;margin:0}
+button{font:600 15px/1.1 Figtree,system-ui,sans-serif;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible{outline:3px solid #1b6fe0;outline-offset:2px}
+header,.opts,section{width:min(1120px,100%);margin:auto;padding-inline:max(16px,4vw)}
+header{padding-top:22px;display:flex;flex-wrap:wrap;gap:4px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,5vw,46px)}header p{margin:0;max-width:46ch}
+/* device */
+.stage{container-type:inline-size;padding:20px 0 0}
+.duo{--w:max(300px,min(76cqw,680px,66svh));width:var(--w);margin:0 auto;position:relative}
+.duo.tilt{perspective:calc(var(--w)*2.6);margin-bottom:calc(var(--w)*-.07)}
+.half{position:relative;width:100%;aspect-ratio:1/.72;background:#0d0f10;padding:1.6%;box-shadow:inset 0 0 0 2px #8d9296}
+.half.up{border-radius:26px 26px 0 0;padding-bottom:0}.half.flat{border-radius:0 0 26px 26px;padding-top:0}
+.tilt .up{transform-origin:50% 100%;transform:rotateX(7deg)}
+.tilt .flat{transform-origin:50% 0;transform:rotateX(46deg);box-shadow:inset 0 0 0 2px #8d9296,0 7px 0 #6f7478,0 40px 40px -8px var(--shade)}
+.scr{position:relative;width:100%;height:100%;overflow:hidden;container-type:size;color:#17361f;user-select:none;-webkit-user-select:none}
+.up .scr{border-radius:18px 18px 0 0}.flat .scr{border-radius:0 0 18px 18px}
+.up .scr::after,.flat .scr::after{content:"";position:absolute;inset-inline:0;height:14px;pointer-events:none;z-index:9}
+.up .scr::after{bottom:0;background:linear-gradient(#0000,#0003)}.flat .scr::after{top:0;background:linear-gradient(#0004,#0000)}
+.view,.fx{position:absolute;inset:0}.fx{pointer-events:none;z-index:6;overflow:hidden}
+.fx>*{position:absolute;left:0;top:0}
+.bgart{position:absolute;inset:0;width:100%;height:100%}
+/* ground */
+.ground{position:absolute;inset:0;--c:min(calc(100cqw/10.7),calc((100cqh - 46px)/6.55));display:flex;flex-direction:column;align-items:center;background:#7cc35a}
+.ground.foe{background:#4fa56b}
+.cols{display:grid;grid-template-columns:repeat(10,var(--c));height:calc(var(--c)*.5);margin-left:calc(var(--c)*.5);align-items:center;flex:none}
+.cols b,.rows b{font:700 max(11px,calc(var(--c)*.3))/1 Grandstander,sans-serif;text-align:center;color:#173c1f}
+.rowwrap{display:flex;flex:none;position:relative}
+.rows{display:grid;grid-template-rows:repeat(6,var(--c));width:calc(var(--c)*.5);align-items:center}
+.board{position:relative;width:calc(var(--c)*10);height:calc(var(--c)*6);border-radius:calc(var(--c)*.14);overflow:hidden;background:#8fd16a}
+.foe .board{background:#62b87a}
+.cells{position:absolute;inset:0;display:grid;grid-template:repeat(6,1fr)/repeat(10,1fr);z-index:3}
+.cell{border:1px solid #ffffff4d;border-radius:0;width:100%;height:100%}
+.cell:nth-child(odd){background:#ffffff0d}
+@media(hover:hover){.can .cell:not(.aim,.zone):hover{background:#fff6}}
+.cell.aim{background:#ffe14acc;box-shadow:inset 0 0 0 3px #17361f}.cell.zone{background:#ffe14a80;box-shadow:inset 0 0 0 2px #17361f66}
+.set .cells{z-index:1}
+.cell:disabled{cursor:default}
+.pc{position:absolute;z-index:2;transform-origin:0 0}.pc svg{display:block;width:100%;height:100%;overflow:visible}
+.set .pc{cursor:grab;touch-action:none}.pc.bad{opacity:.5}.pc.drag{z-index:5;filter:drop-shadow(0 6px 0 #0004)}
+.mk{position:absolute;z-index:4;width:10%;height:16.667%;pointer-events:none}.mk svg{width:100%;height:100%;overflow:visible;display:block}
+.strip{flex:1;width:calc(var(--c)*10.5);display:flex;gap:6px;align-items:center;justify-content:space-between;padding:4px 0 6px}
+.strip button{min-height:36px;height:100%;max-height:52px;border-radius:12px;background:#fff6d6;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:max(13px,min(16px,2.6cqw))}
+.strip button[aria-pressed=true]{box-shadow:0 0 0 3px #17361f;background:#ffe14a}
+.strip button:disabled{opacity:.45;cursor:default}
+.strip .go{background:var(--hot);color:#fff;font-weight:700;margin-left:auto;padding:0 16px}
+.strip .go:disabled{background:#17361f;opacity:.35}
+.strip svg{height:26px;width:34px;flex:none}.strip small{font-size:13px;font-weight:700}
+.strip p{margin:0;font:800 max(15px,3.4cqw)/1.1 Grandstander,sans-serif}
+/* sky */
+.say{position:absolute;left:4%;right:4%;top:5%;font:800 max(19px,5cqw)/1.08 Grandstander,sans-serif;margin:0;max-width:24ch}
+.sub{display:block;font:600 max(13px,2.5cqw)/1.35 Figtree,sans-serif;margin-top:5px}
+.mini,.todo{position:absolute;bottom:5%;z-index:2}
+.tag{font:700 max(13px,2.3cqw)/1 Figtree,sans-serif;margin:0 0 5px;color:#fff}
+.mini{left:3.5%;width:35%}.mini .board{width:100%;height:auto;aspect-ratio:10/6;border:2px solid #fff}
+.todo{right:3.5%;width:43%}.todo ul{list-style:none;margin:0;padding:0;display:flex;align-items:center;justify-content:space-between;gap:3%}
+.todo li{position:relative;filter:brightness(0) opacity(.55);flex:var(--n) 1 0}.todo li.got{filter:none}
+.todo li svg{display:block;width:100%;overflow:visible}
+/* page controls */
+.opts{padding-block:20px 34px;display:flex;flex-wrap:wrap;gap:14px 26px;align-items:end;position:relative;z-index:2}
+fieldset{border:0;margin:0;padding:0}legend{font-weight:700;padding:0 0 6px}
+.seg{display:flex;background:var(--field);border-radius:14px;padding:4px}
+.seg button,.pill{min-height:44px;padding:0 14px;border-radius:11px}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnk)}
+.pill{background:var(--field);border-radius:14px}.pill[aria-pressed=true]{background:var(--btn);color:var(--btnk)}
+#exit{display:none}
+.birds{background:var(--field);padding-block:40px 48px}
+.birds h2,.why h2{font-size:clamp(26px,3.6vw,36px);margin-bottom:22px}
+.birds .in{width:min(1120px,100%);margin:auto;padding-inline:max(16px,4vw)}
+.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:30px}
+.tri .pat{width:100%;max-width:250px;display:block;border-radius:14px;margin-bottom:14px}
+.tri h3{font-size:22px;margin-bottom:6px}.tri p{margin:0}
+.why{padding-block:40px 56px}.why p{margin:0 0 .4em;max-width:62ch}
+body.fill{overflow:hidden}
+.fill .stage{container-type:normal}
+.fill .duo{position:fixed;inset:0;width:100%;margin:0;z-index:50;perspective:none;background:#0d0f10}
+.fill .half{height:50%;aspect-ratio:auto;transform:none!important;border-radius:0;padding:0;box-shadow:none}
+.fill .scr{border-radius:0!important}
+.fill #exit{display:block;position:fixed;right:10px;top:10px;z-index:60;min-height:44px;padding:0 14px;border-radius:12px;background:#17361f;color:#fff6d6}
+.fill .say{padding-right:90px}
+@media(max-width:600px){.duo{--w:calc(100cqw - 20px)}.half{aspect-ratio:1/.8}.strip .nm{display:none}.strip button{padding:0 8px}.strip .go{padding:0 12px}.sub{max-width:36ch}}
+.wing{transform-box:fill-box;transform-origin:50% 100%;animation:flap .26s ease-in-out infinite alternate}
+@keyframes flap{to{transform:scaleY(-.55)}}
+@media(prefers-reduced-motion:reduce){.wing{animation:none}}
+</style></head><body>
+<header><h1>Splat in the park</h1><p>Battleship with birds. Hide your things in the park, then call in droppings on theirs.</p></header>
+<div class="stage"><div class="duo tilt" id="duo">
+<div class="half up"><div class="scr"><div class="view" id="upV"></div><div class="fx" id="upF"></div></div></div>
+<div class="half flat"><div class="scr"><div class="view" id="flV"></div><div class="fx" id="flF"></div></div></div>
+</div><button id="exit">Exit</button></div>
+<div class="opts">
+<fieldset><legend>Screen idea</legend><div class="seg"><button id="lay-sky">Sky and ground</button><button id="lay-lid">Two parks</button></div></fieldset>
+<fieldset><legend>View</legend><div class="seg"><button id="v-tilt">Laptop fold</button><button id="v-flat">Straight on</button><button id="v-fill">Fill screen</button></div></fieldset>
+<button class="pill" id="walk"></button><button class="pill" id="snd"></button><button class="pill" id="new">New game</button>
+</div>
+<div class="birds"><div class="in"><h2>Three ways to drop</h2><div class="tri" id="tri"></div></div></div>
+<section class="why"><h2>Two ways to use the fold</h2>
+<p><b>Sky and ground.</b> The upright screen is all sky. Birds cross it, and droppings fall over the hinge onto whichever park is under attack on the flat screen. All your taps stay on the flat half, so the phone never tips.</p>
+<p><b>Two parks.</b> Laid out like the classic board game: their park stands up in front of you, yours lies flat. You see both at once, but you have to tap the upright half to aim.</p></section>
+<script>
+{
+const $=i=>document.getElementById(i),W=10,H=6,wait=ms=>new Promise(r=>setTimeout(r,ms)),rnd=n=>Math.floor(Math.random()*n);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* ---------- art, all seen from above ---------- */
+const man=(x,y,shirt,hair,hat='')=>`<ellipse cx="${x+4}" cy="${y+7}" rx="31" ry="21" fill="#0003"/><ellipse cx="${x}" cy="${y}" rx="30" ry="19" fill="${shirt}"/><path d="M${x-29} ${y+4}q29 22 58 0q-8 15-29 15t-29-15" fill="#0002"/><circle cx="${x}" cy="${y-2}" r="16" fill="${hair}"/>${hat?`<circle cx="${x}" cy="${y-2}" r="21" fill="${hat}"/><circle cx="${x}" cy="${y-3}" r="12" fill="#fff5"/>`:`<path d="M${x-9} ${y-9}q9-7 18 0" stroke="#fff5" stroke-width="4" fill="none" stroke-linecap="round"/>`}`;
+let ging='';for(let i=0;i<6;i++)for(let j=0;j<6;j++)ging+=`<rect x="${16+i*28}" y="${16+j*28}" width="28" height="28" fill="${(i+j)%2?'#f7a497':i%2?'#fff':'#e8452f'}"/>`;
+const wedge=(a,c)=>{const p=t=>`${54+44*Math.cos(t)} ${50+44*Math.sin(t)}`;return`<path d="M54 50L${p(a)}A44 44 0 0 1 ${p(a+Math.PI/4)}Z" fill="${c}"/>`};
+const T=[
+{n:'Picnic',w:2,h:2,a:`<rect x="20" y="24" width="168" height="168" fill="#0003"/>${ging}${man(56,48,'#2f6fd0','#4b2a17')}${man(146,150,'#ffcf33','#1d1512')}<rect x="118" y="34" width="50" height="38" rx="7" fill="#b9762f"/><path d="M118 53h50M134 34v38M152 34v38" stroke="#8a5520" stroke-width="4"/><circle cx="60" cy="140" r="25" fill="#fff"/><path d="M42 140a18 18 0 0 1 36 0z" fill="#3a9a49"/><path d="M46 140a14 14 0 0 1 28 0z" fill="#ef4f37"/>`},
+{n:'Bench',w:3,h:1,a:`<rect x="16" y="22" width="276" height="72" rx="8" fill="#0003"/><rect x="10" y="14" width="280" height="15" rx="5" fill="#8b4f22"/><rect x="10" y="33" width="280" height="15" rx="5" fill="#b56d33"/><rect x="10" y="52" width="280" height="15" rx="5" fill="#b56d33"/><rect x="10" y="71" width="280" height="15" rx="5" fill="#b56d33"/>${man(56,50,'#ef4f37','#d8d8d8')}${man(150,50,'#fff6d6','#6b3d1d','#2f6fd0')}${man(244,50,'#7a4bb0','#1d1512')}`},
+{n:'Hot dog cart',w:2,h:1,a:`<rect x="16" y="20" width="176" height="72" rx="10" fill="#0003"/><rect x="60" y="14" width="124" height="72" rx="9" fill="#d5dade"/><rect x="104" y="24" width="70" height="52" rx="5" fill="#8d9296"/>${[34,50,66].map(y=>`<rect x="110" y="${y-6}" width="58" height="12" rx="6" fill="#f0b35c"/><rect x="107" y="${y-3}" width="64" height="6" rx="3" fill="#c23a22"/>`).join('')}${[0,1,2,3,4,5,6,7].map(i=>wedge(i*Math.PI/4,i%2?'#ef4f37':'#fff')).join('')}<circle cx="54" cy="50" r="6" fill="#ffcf33"/>`},
+{n:'Dog walker',w:2,h:1,a:`<path d="M66 44Q104 14 140 46" stroke="#e8452f" stroke-width="5" fill="none"/>${man(46,52,'#17a2a2','#a3521c')}<ellipse cx="152" cy="59" rx="33" ry="15" fill="#0003"/><path d="M120 50q-16-4-14-18" stroke="#c98a45" stroke-width="8" fill="none" stroke-linecap="round"/><ellipse cx="145" cy="51" rx="29" ry="15" fill="#c98a45"/><circle cx="174" cy="51" r="14" fill="#dba25c"/><ellipse cx="168" cy="37" rx="9" ry="6" fill="#7d4a1c"/><ellipse cx="168" cy="65" rx="9" ry="6" fill="#7d4a1c"/><circle cx="187" cy="51" r="5" fill="#1d1512"/>`},
+{n:'Walker',w:1,h:1,a:`<ellipse cx="34" cy="72" rx="10" ry="15" fill="#17361f"/><ellipse cx="66" cy="26" rx="10" ry="15" fill="#17361f"/>${man(50,50,'#f58ab0','#33201a','#fff6d6')}`}];
+const art=t=>`<svg viewBox="0 0 ${T[t].w*100} ${T[t].h*100}">${T[t].a}</svg>`;
+const blob='M30 24C42 12 66 14 74 27C83 40 78 50 77 60C77 70 79 84 73 85C67 86 67 74 65 67C63 62 58 63 57 70C56 80 58 97 51 97C44 97 46 80 44 71C42 64 37 65 36 71C35 77 33 80 29 78C24 75 28 64 24 55C19 44 20 34 30 24Z';
+const splat=(hit,i)=>`<svg viewBox="0 0 100 100">${hit?`<path d="M50 0L62 17 83 8 82 30 100 42 86 57 94 79 72 80 60 100 45 85 23 95 20 72 0 60 14 44 6 21 29 20Z" fill="#ef4f37"/>`:''}<g transform="rotate(${i*47%70-35} 50 50) translate(50 50) scale(${hit?.86:.7}) translate(-50 -50)"><path d="${blob}" fill="#0003" transform="translate(3 5)"/><path d="${blob}" fill="#fffdf2"/><circle cx="91" cy="30" r="5" fill="#fffdf2"/><circle cx="12" cy="66" r="4" fill="#fffdf2"/><path d="M36 33q10-9 21-3t8 13q-4 9-10 5t-9 6q-1 17-5 6t-7-13 2-14" fill="${hit?'#5b4a2c':'#8a8464'}"/></g></svg>`;
+const bird=(k)=>{const [b,w,h,bk]={gull:['#fff','#aeb9c2','#fff','#f5a01d'],goose:['#8b6f50','#5e4a35','#1d1a17','#1d1a17'],pigeon:['#7d8aa0','#59657a','#3f8f7f','#e9a08c']}[k];
+return k=='goose'?`<svg viewBox="0 0 100 70"><path d="M6 44L24 36 24 50Z" fill="#fff"/><ellipse cx="42" cy="44" rx="25" ry="12" fill="${b}"/><path d="M58 40Q76 40 84 32" stroke="${h}" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="86" cy="30" r="7" fill="${h}"/><path d="M80 34q4 4 8 1" stroke="#fff" stroke-width="4" fill="none"/><path d="M92 28l8 3-8 3z" fill="${bk}"/><path class="wing" d="M32 40Q24 14 34 4Q50 18 54 40Z" fill="${w}"/></svg>`
+:`<svg viewBox="0 0 100 70"><path d="M8 42L30 36 28 50Z" fill="${w}"/><ellipse cx="48" cy="44" rx="25" ry="14" fill="${b}"/><circle cx="72" cy="35" r="11" fill="${h}"/><circle cx="76" cy="33" r="2.5" fill="#1d1512"/><path d="M82 32l14 4-14 4z" fill="${bk}"/><path class="wing" d="M34 42Q22 14 36 3Q56 16 60 42Z" fill="${w}"/></svg>`};
+/* ---------- rules ---------- */
+const WPN={gull:{n:'Gull',bird:'gull'},geese:{n:'Geese',bird:'goose'},pigeons:{n:'Pigeons',bird:'pigeon'}};
+const cells=p=>{const t=T[p.t],w=p.r?t.h:t.w,h=p.r?t.w:t.h,o=[];for(let j=0;j<h;j++)for(let i=0;i<w;i++)o.push([p.x+i,p.y+j]);return o};
+const inn=(x,y)=>x>=0&&y>=0&&x<W&&y<H,id=(x,y)=>y*W+x;
+const fits=(ps,p)=>{const tk=new Set(ps.filter(q=>q!==p).flatMap(q=>cells(q).map(c=>id(...c))));return cells(p).every(c=>inn(...c)&&!tk.has(id(...c)))};
+const scatter=()=>{const ps=[];T.forEach((_,t)=>{let p;do p={t,x:rnd(W),y:rnd(H),r:rnd(2)};while(!fits(ps,p));ps.push(p)});return ps};
+const side=()=>({ps:scatter(),mk:{},sp:{geese:1,pigeons:1}});
+const fresh=()=>({phase:'set',me:side(),foe:side(),turn:'me',wpn:'gull',dir:0,aim:null,say:'Set up your park',sub:'Drag things to move them. Tap one to turn it.'});
+const down=(s,p)=>cells(p).every(c=>s.mk[id(...c)]=='hit');
+const zone=(w,a,d)=>{const x=a%W,y=Math.floor(a/W);if(w=='gull')return[a];
+ let o=[];if(w=='geese')o=[[0,0],[-1,-1],[-1,1],[-2,-2],[-2,2]].map(([i,j])=>{for(let k=0;k<d;k++)[i,j]=[-j,i];return[x+i,y+j]});
+ else for(let j=-2;j<3;j++)for(let i=-2;i<3;i++)o.push([x+i,y+j]);return o.filter(c=>inn(...c)).map(c=>id(...c))};
+const shots=(w,a,d)=>{const z=zone(w,a,d);if(w!='pigeons')return z;const o=[];while(o.length<6&&z.length)o.push(z.splice(rnd(z.length),1)[0]);return o};
+let S=fresh(),busy=false,run=0,cfg={lay:'sky',view:innerWidth<=600?'flat':'tilt',walk:true,snd:true};
+/* ---------- drawing ---------- */
+const piece=(p,i)=>{const t=T[p.t];return`<div class="pc" data-p="${i}" title="${t.n}" style="left:${p.x*10}%;top:${p.y*100/6}%;width:${t.w*10}%;height:${t.h*100/6}%;transform:${turn(p)}">${art(p.t)}</div>`};
+const turn=p=>p.r?`translateX(${T[p.t].h/T[p.t].w*100}%) rotate(90deg)`:'none';
+const lawn=foe=>`<svg class="bgart" viewBox="0 0 1000 600" preserveAspectRatio="none"><path d="${foe?'M0 90C260 60 300 330 560 300S800 480 1000 430V520C780 570 720 390 540 395S220 200 0 185Z':'M700 0C640 180 420 170 380 330S160 480 130 600H230C250 520 440 500 480 370S760 230 800 0Z'}" fill="#f1dda0"/><path d="${foe?'M640 60c80-50 250-40 270 40s-90 110-170 90-170-90-100-130z':'M690 390c70-50 230-40 240 40s-80 110-150 90-160-90-90-130z'}" fill="#5fc3df"/><path d="${foe?'M700 80q80-22 150 10':'M740 410q70-20 130 12'}" stroke="#fff9" stroke-width="7" fill="none" stroke-linecap="round"/>${(foe?[[90,470],[190,530],[420,90],[930,250]]:[[70,90],[170,160],[560,540],[930,90]]).map(([x,y])=>`<circle cx="${x+7}" cy="${y+10}" r="46" fill="#0002"/><circle cx="${x}" cy="${y}" r="46" fill="#3f9246"/><circle cx="${x-12}" cy="${y-13}" r="26" fill="#5caf52"/>`).join('')}</svg>`;
+function board(who,o={}){const s=S[who],foe=who=='foe',show=s.ps.map((p,i)=>!foe||down(s,p)||S.phase=='end'?piece(p,i):'').join('');
+ const z=o.can&&S.aim!=null?zone(S.wpn,S.aim,S.dir):[];let c='';
+ if(!o.mini)for(let i=0;i<60;i++)c+=`<button class="cell${i===S.aim&&o.can?' aim':z.includes(i)?' zone':''}" data-c="${i}" ${o.can?`id="c${i}"`:'disabled'} aria-label="${'ABCDEFGHIJ'[i%W]}${Math.floor(i/W)+1}${s.mk[i]?', '+s.mk[i]:''}"></button>`;
+ return`<div class="board">${lawn(foe)}<div class="cells">${c}</div>${show}${Object.entries(s.mk).map(([i,m])=>`<div class="mk" style="left:${i%W*10}%;top:${Math.floor(i/W)*100/6}%">${splat(m=='hit',+i)}</div>`).join('')}</div>`}
+const ground=(who,strip,o={})=>`<div class="ground ${who} ${o.can?'can':''} ${o.set?'set':''}"><div class="cols">${[...'ABCDEFGHIJ'].map(x=>`<b>${x}</b>`).join('')}</div><div class="rowwrap"><div class="rows">${[1,2,3,4,5,6].map(x=>`<b>${x}</b>`).join('')}</div>${board(who,o)}</div><div class="strip">${strip}</div></div>`;
+const cloud=(x,y,k)=>`<path transform="translate(${x} ${y}) scale(${k})" d="M0 40a22 22 0 0 1 14-41a34 34 0 0 1 62-12a27 27 0 0 1 42 17a19 19 0 0 1 2 36z" fill="#fff" opacity=".9"/>`;
+const tree=(x,y,r,c)=>`<rect x="${x-5}" y="${y}" width="10" height="${r*1.7}" fill="#6b4425"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${r*.55}" fill="#fff2"/>`;
+const sky=()=>`<svg class="bgart" viewBox="0 0 1000 710" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#58b9ee"/><stop offset="1" stop-color="#d6f1ee"/></linearGradient></defs><rect width="1000" height="710" fill="url(#g)"/><circle cx="880" cy="105" r="58" fill="#ffdf57"/>${cloud(610,150,1.25)}${cloud(90,300,.9)}${cloud(800,270,.8)}<path d="M0 470V400h50v-50h60v70h50v-110h70v90h70v-60h50v100h90v-130h60v-30h20v30h30v120h80v-80h70v90h60v-120h70v70h60v-40h80v90h30v80z" fill="#9fd0d8"/><path d="M0 480q90-70 190-20t210-10 200 10 190-15 210 15v250H0z" fill="#6bb58a"/>${[[60,470,46],[170,490,36],[320,476,44],[470,492,34],[600,476,46],[730,490,36],[850,474,44],[960,488,40]].map(([x,y,r],i)=>tree(x,y,r,i%2?'#3f9246':'#2f7d43')).join('')}<path d="M0 535q250-40 500-10t500-15v200H0z" fill="#357f48"/></svg>`;
+function skyView(){return sky()+`<h2 class="say" role="status">${S.say}<span class="sub">${S.sub}</span></h2>`+(S.phase=='set'?'':`<div class="mini"><p class="tag">Your park</p>${board('me',{mini:1})}</div><div class="todo"><p class="tag">Still hiding in theirs: ${S.foe.ps.filter(p=>!down(S.foe,p)).length}</p><ul>${S.foe.ps.map(p=>`<li class="${down(S.foe,p)?'got':''}" style="--n:${T[p.t].w}" title="${T[p.t].n}">${art(p.t)}</li>`).join('')}</ul></div>`)}
+const weapons=()=>Object.entries(WPN).map(([k,w])=>`<button id="w-${k}" data-w="${k}" aria-label="${w.n}" aria-pressed="${S.wpn==k}" ${busy||(k!='gull'&&!S.me.sp[k])?'disabled':''}>${bird(w.bird).replace('class="wing"','')}<span class="nm">${w.n}</span>${k=='gull'?'':`<small>${S.me.sp[k]?'×1':'used'}</small>`}</button>`).join('')+(S.wpn=='geese'?`<button id="turn" ${busy?'disabled':''}>Turn</button>`:'')+`<button class="go" id="drop" ${busy||S.aim==null?'disabled':''}>Drop</button>`;
+function draw(){const f=document.activeElement?.id,can=S.phase=='play'&&S.turn=='me'&&!busy,lid=cfg.lay=='lid'&&S.phase!='set';
+ const strip=S.phase=='set'?`<button id="shuf">Shuffle</button><button class="go" id="start">Open the park</button>`:S.phase=='end'?`<p>${S.win?'Their park is a mess':'What they had left'}</p><button class="go" id="again">Play again</button>`:lid||S.turn=='me'?weapons():'<p>Your park. Duck!</p>';
+ $('upV').innerHTML=lid?ground('foe',`<p role="status">${S.say}</p>`,{can}):skyView();
+ $('flV').innerHTML=S.phase=='set'?ground('me',strip,{set:1}):ground(lid||S.turn=='foe'&&S.phase=='play'?'me':'foe',strip,{can:can&&!lid});
+ for(const k of['sky','lid'])$('lay-'+k).ariaPressed=cfg.lay==k;for(const k of['tilt','flat','fill'])$('v-'+k).ariaPressed=cfg.view==k;
+ $('duo').classList.toggle('tilt',cfg.view=='tilt');document.body.classList.toggle('fill',cfg.view=='fill');
+ $('walk').ariaPressed=cfg.walk;$('walk').textContent='Walker keeps walking: '+(cfg.walk?'on':'off');$('snd').ariaPressed=cfg.snd;$('snd').textContent='Sound: '+(cfg.snd?'on':'off');
+ if(f&&document.activeElement?.id!=f)$(f)?.focus({preventScroll:true})}
+/* ---------- sound ---------- */
+let ac;function beep(f,g,d,type='sine',v=.12){if(!cfg.snd)return;try{ac??=new AudioContext();ac.resume();const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(g,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start();o.stop(t+d)}catch{}}
+/* ---------- flight: birds cross the upright half, droppings fall over the hinge ---------- */
+async function fly(w,list,who){const lid=cfg.lay=='lid',onUp=lid&&who=='foe',up=$('upF'),fl=$('flF'),land=onUp?up:fl,hide=()=>{};
+ if(calm){await wait(300);return list.forEach(i=>mark(who,i))}
+ const bw=up.clientWidth,bh=up.clientHeight,bd=(onUp?$('upV'):$('flV')).querySelector('.board'),c=bd.clientWidth/W;let ox=0,oy=0,e=bd;while(e&&!e.classList.contains('view')){ox+=e.offsetLeft;oy+=e.offsetTop;e=e.offsetParent}
+ const size=bw*(w=='gull'?.17:.12),base=onUp?bh*.02:bh*.3,dur=w=='gull'?1500:2000;
+ const form=w=='gull'?[[0,0]]:w=='geese'?[[0,0],[-1,-.62],[-1,.62],[-2,-1.24],[-2,1.24]]:Array.from({length:11},()=>[(Math.random()-.5)*4,(Math.random()-.5)*2.6]);
+ beep(w=='geese'?330:w=='gull'?900:260,w=='geese'?240:w=='gull'?600:200,.25,w=='geese'?'sawtooth':'triangle',.07);
+ const xs=-bw*.35,xe=bw*1.35;form.forEach(([i,j])=>{const b=document.createElement('div');b.style.width=size+'px';b.innerHTML=bird(WPN[w].bird);up.append(b);const y=Math.max(0,base+j*size*.55);b.animate([{transform:`translate(${xs+i*size*.8}px,${y}px)`},{transform:`translate(${xe+i*size*.8}px,${y-8}px)`}],{duration:dur,fill:'both'}).finished.then(()=>b.remove(),hide)});
+ const poop=(host,x,y0,y1,ms,k0,k1)=>{const d=document.createElement('div');d.style.cssText=`width:${c*.3}px;height:${c*.42}px;background:#fffdf2;border-radius:50% 50% 50% 50%/70% 70% 35% 35%;box-shadow:inset -3px -3px 0 #a9a88f`;host.append(d);return d.animate([{transform:`translate(${x-c*.15}px,${y0}px) scale(${k0})`},{transform:`translate(${x-c*.15}px,${y1}px) scale(${k1})`}],{duration:ms,easing:onUp?'ease-in':'linear'}).finished.then(()=>d.remove(),hide)};
+ await Promise.all(list.map(async i=>{const x=ox+(i%W+.5)*c,y=oy+(Math.floor(i/W)+.4)*c;await wait((x-size/2-xs)/(xe-xs)*dur+(w=='pigeons'?rnd(300):0));beep(1100,300,.4,'sine',.03);
+  if(onUp)await poop(up,x,base+size*.5,y,380,.6,1.1);else{await poop(up,x,base+size*.5,bh,300,.6,1);await poop(fl,x,-c*.4,y,140+y/bh*320,1,1.15)}mark(who,i)}));await wait(250)}
+function mark(who,i){const s=S[who];if(s.mk[i])return;const hit=s.ps.some(p=>cells(p).some(c=>id(...c)==i));s.mk[i]=hit?'hit':'miss';hit?(beep(420,70,.22,'square',.08),beep(160,50,.3)):beep(200,70,.14);draw()}
+/* ---------- turns ---------- */
+async function attack(by,w,a,d){const g=run,who=by=='me'?'foe':'me',s=S[who],before=s.ps.filter(p=>down(s,p)).length;busy=true;S.aim=null;if(w!='gull')S[by].sp[w]=0;
+ const at='ABCDEFGHIJ'[a%W]+(Math.floor(a/W)+1);S.say=by=='me'?`${WPN[w].n} inbound, ${at}`:`They call ${at}`;S.sub=by=='me'?'Watch the hinge.':w=='gull'?'One gull overhead.':w=='geese'?'Geese, in formation!':'Pigeons. So many pigeons.';draw();
+ const list=shots(w,a,d),old=new Set(Object.keys(s.mk).map(Number));await fly(w,list,who);if(g!=run)return;
+ const hits=list.filter(i=>!old.has(i)&&s.mk[i]=='hit').length,gone=s.ps.filter(p=>down(s,p)),nu=gone.length>before;
+ S.say=hits?(hits>1?`${hits} hits!`:'Hit!'):'Miss';S.sub=nu?(by=='me'?`You covered their whole ${T[gone.find(p=>cells(p).some(c=>list.includes(id(...c)))).t].n.toLowerCase()}.`:'They covered one of your things completely.'):hits?(by=='me'?'Someone over there is not happy.':'Right on the head.'):'Only grass.';draw();await wait(1300);if(g!=run)return;
+ if(gone.length==T.length){S.phase='end';S.win=by=='me';S.say=S.win?'You win the park':'They win this one';S.sub=S.win?'Everything they own needs a wash.':'Everything you own needs a wash.';busy=false;return draw()}
+ if(by=='foe'&&cfg.walk)for(const k of['me','foe']){const q=S[k],p=q.ps.find(p=>p.t==4);if(!q.mk[id(p.x,p.y)]){const o=[[1,0],[-1,0],[0,1],[0,-1]].map(([i,j])=>({...p,x:p.x+i,y:p.y+j})).filter(n=>fits(q.ps.filter(z=>z!=p),n)&&!q.mk[id(n.x,n.y)]);if(o.length)Object.assign(p,o[rnd(o.length)])}}
+ if(by=='me'){S.turn='foe';foeTurn()}else yours()}
+function yours(){S.turn='me';busy=false;if(S.wpn!='gull'&&!S.me.sp[S.wpn])S.wpn='gull';S.say='Your turn';S.sub='Pick a bird, tap a square, then Drop.';draw()}
+async function foeTurn(){const g=run;busy=true;S.say='Their turn';S.sub='Look up.';draw();await wait(900);if(g!=run)return;
+ const s=S.me,open=Object.keys(s.mk).map(Number).filter(i=>s.mk[i]=='hit'&&!s.ps.some(p=>down(s,p)&&cells(p).some(c=>id(...c)==i)));
+ let near=open.flatMap(i=>[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[i%W+a,Math.floor(i/W)+b])).filter(c=>inn(...c)).map(c=>id(...c)).filter(i=>!s.mk[i]);
+ let w='gull';const left=Object.keys(S.foe.sp).filter(k=>S.foe.sp[k]);if(!near.length&&left.length&&Math.random()<.3)w=left[rnd(left.length)];
+ const free=[...Array(60).keys()].filter(i=>!s.mk[i]),even=free.filter(i=>(i%W+Math.floor(i/W))%2),mid=free.filter(i=>i%W>1&&i%W<8&&i>=W&&i<50);
+ const pool=near.length?near:w!='gull'&&mid.length?mid:even.length?even:free;attack('foe',w,pool[rnd(pool.length)],rnd(4))}
+function reset(){run++;busy=false;S=fresh();$('upF').innerHTML=$('flF').innerHTML='';draw()}
+/* ---------- input ---------- */
+const drop=()=>{if(!busy&&S.aim!=null&&S.turn=='me')attack('me',S.wpn,S.aim,S.dir)};
+$('duo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.c&&!busy&&S.phase=='play'){const i=+b.dataset.c;if(S.aim===i)return drop();if(S.wpn=='gull'&&S.foe.mk[i])return;S.aim=i;draw()}
+ else if(b.dataset.w){S.wpn=b.dataset.w;if(S.wpn=='gull'&&S.foe.mk[S.aim])S.aim=null;draw()}
+ else if(b.id=='turn'){S.dir=(S.dir+1)%4;draw()}else if(b.id=='drop')drop();
+ else if(b.id=='shuf'){S.me.ps=scatter();draw()}else if(b.id=='start'){S.phase='play';yours()}else if(b.id=='again')reset()});
+$('duo').addEventListener('keydown',e=>{const c=e.target.dataset?.c,d={ArrowRight:1,ArrowLeft:-1,ArrowDown:W,ArrowUp:-W}[e.key];if(c&&d){e.preventDefault();$('c'+(+c+d))?.focus()}});
+let dr=null;const cellAt=e=>{const c=document.elementsFromPoint(e.clientX,e.clientY).find(n=>n.dataset?.c);return c?[c.dataset.c%W,Math.floor(c.dataset.c/W)]:null};
+$('duo').addEventListener('pointerdown',e=>{const el=e.target.closest('.set .pc');if(!el||dr)return;const c=cellAt(e);if(!c)return;e.preventDefault();const p=S.me.ps[el.dataset.p];dr={el,p,o:{...p},dx:c[0]-p.x,dy:c[1]-p.y,mv:false,id:e.pointerId};el.setPointerCapture(e.pointerId);el.classList.add('drag')});
+$('duo').addEventListener('pointermove',e=>{if(!dr||e.pointerId!=dr.id)return;const c=cellAt(e);if(!c)return;const{p,el}=dr,t=T[p.t],w=p.r?t.h:t.w,h=p.r?t.w:t.h,x=Math.max(0,Math.min(W-w,c[0]-dr.dx)),y=Math.max(0,Math.min(H-h,c[1]-dr.dy));if(x==p.x&&y==p.y)return;dr.mv=true;p.x=x;p.y=y;el.style.left=x*10+'%';el.style.top=y*100/6+'%';el.classList.toggle('bad',!fits(S.me.ps,p))});
+const lift=e=>{if(!dr||e.pointerId!=dr.id)return;const{p,o,mv}=dr;dr=null;
+ if(!mv&&e.type=='pointerup'){p.r=p.r?0:1;const t=T[p.t],w=p.r?t.h:t.w,h=p.r?t.w:t.h;p.x=Math.min(p.x,W-w);p.y=Math.min(p.y,H-h);if(!fits(S.me.ps,p)){let best=null;for(let y=0;y<=H-h;y++)for(let x=0;x<=W-w;x++){const q={...p,x,y},m=Math.abs(x-o.x)+Math.abs(y-o.y);if(fits(S.me.ps.filter(z=>z!=p),q)&&(!best||m<best.m))best={x,y,m}}best?(p.x=best.x,p.y=best.y):Object.assign(p,o)}}
+ else if(!fits(S.me.ps,p))Object.assign(p,o);draw()};
+$('duo').addEventListener('pointerup',lift);$('duo').addEventListener('pointercancel',lift);
+for(const k of['sky','lid'])$('lay-'+k).onclick=()=>{if(busy)return;cfg.lay=k;draw()};
+for(const k of['tilt','flat','fill'])$('v-'+k).onclick=()=>{cfg.view=k;draw()};
+$('exit').onclick=()=>{cfg.view=innerWidth<=600?'flat':'tilt';draw()};addEventListener('keydown',e=>{if(e.key=='Escape'&&cfg.view=='fill')$('exit').click()});
+$('walk').onclick=()=>{cfg.walk=!cfg.walk;draw()};$('snd').onclick=()=>{cfg.snd=!cfg.snd;draw()};$('new').onclick=reset;
+/* ---------- pattern cards ---------- */
+const pat=(sh,z)=>`<svg class="pat" viewBox="0 0 500 500" aria-hidden="true"><rect width="500" height="500" fill="#62b87a"/>${[...Array(25).keys()].map(i=>`<rect x="${i%5*100}" y="${Math.floor(i/5)*100}" width="100" height="100" fill="${z||sh.includes(i)?'#ffe14a99':'none'}" stroke="#fff6" stroke-width="3"/>`).join('')}${sh.map(i=>`<svg x="${i%5*100}" y="${Math.floor(i/5)*100}" width="100" height="100" viewBox="0 0 100 100">${splat(false,i)}</svg>`).join('')}</svg>`;
+$('tri').innerHTML=[['One gull','Every turn, as often as you like. One square, dead on target.',pat([12])],['Geese in a V','Once a game. Five droppings in a fixed V. Turn it to face any of four ways before you drop.',pat([14,8,18,2,22])],['Pigeon swarm','Once a game. Six droppings somewhere in a five by five patch. You pick the patch; the pigeons pick the squares.',pat([1,8,10,13,19,22],1)]].map(([h,p,s])=>`<div>${s}<h3>${h}</h3><p>${p}</p></div>`).join('');
+const go=d=>{if(d?.S){S=d.S;Object.assign(cfg,d.cfg)}draw();if(S.phase=='play'&&S.turn=='foe')foeTurn()};
+window.claude?.hot?.snapshot(()=>({S,cfg}));window.claude?.hot?.ready?window.claude.hot.ready(go):go(window.claude?.hot?.data);
+}
+</script></body></html>
