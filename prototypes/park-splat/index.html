@@ -192,14 +192,14 @@ async function fly(w,list,who,demo){const g=run,ok=()=>g==run;if(calm){await wai
  await Anim.flight(w,$('upF'),$('flF'),p.at,{onUp:who=='me',cell:p.c,burst:cfg.burst,cancelled:()=>!ok(),land:k=>{if(demo)beep(200,70,.14);else if(ok())mark(who,list[k])}})}
 const THING=['picnic','bench','cart','dog','pram'];
 let showing=false,demoing=0;
-async function ruin(p,w,mine){showing=true;beep(500,140,.5,'triangle',.08);await Anim.scene(THING[p.t],$('upF'),{bird:w,whose:mine?'Your':'Their',still:calm});showing=false}
+async function ruin(p,mine){showing=true;beep(500,140,.5,'triangle',.08);await Anim.scene(THING[p.t],$('upF'),{whose:mine?'Your':'Their',still:calm});showing=false}
 let speed=1;const pops=new Map();
 function mark(who,i){const s=S[who];if(s.mk[i])return;const hit=s.ps.some(p=>cells(p).some(c=>id(...c)==i));s.mk[i]=hit?'hit':'miss';pops.set(who+i,performance.now());hit?(beep(420,70,.22,'square',.08),beep(160,50,.3)):beep(200,70,.14);draw()}
 /* ---------- turns ---------- */
 async function attack(by,w,a,d){const g=run,who=by=='me'?'foe':'me',s=S[who],was=s.ps.filter(p=>down(s,p)),before=was.length;busy=true;S.aim=null;if(w!='robin')S[by].sp[w]--;if(by=='me')S.n++;
  const at='ABCDEFGHIJ'[a%W]+(Math.floor(a/W)+1);S.say=by=='me'?`${WPN[w].n} inbound, ${at}`:`They call ${at}`;S.sub=by=='me'?'Watch the hinge.':w=='robin'?'One robin overhead.':w=='geese'?'Geese, in formation!':'Pigeons. So many pigeons.';draw();
  const list=shots(w,a,d),old=new Set(Object.keys(s.mk).map(Number));await fly(w,list,who);if(g!=run)return;
- const fresh=s.ps.filter(p=>down(s,p)&&!was.includes(p));if(fresh.length&&cfg.cam){await wait(350);for(const p of fresh){if(g!=run)return;await ruin(p,w,by=='foe')}if(g!=run)return}
+ const fresh=s.ps.filter(p=>down(s,p)&&!was.includes(p));if(fresh.length&&cfg.cam){await wait(350);for(const p of fresh){if(g!=run)return;await ruin(p,by=='foe')}if(g!=run)return}
  const hits=list.filter(i=>!old.has(i)&&s.mk[i]=='hit').length,gone=s.ps.filter(p=>down(s,p)),nu=gone.length>before;
  S.say=hits?(hits>1?`${hits} hits!`:'Hit!'):'Miss';S.sub=nu?`${by=='me'?'You':'They'} ruined ${by=='me'?'their':'your'} ${fresh.map(p=>Anim.SCENE[THING[p.t]].name).join(' and ')}'s day.`:hits?(by=='me'?'Somebody over there is not happy.':'Right on the head.'):'Only grass.';draw();await wait(1300);if(g!=run)return;
  if(gone.length==T.length){S.phase='end';S.win=by=='me';S.say=S.win?'You win the park':'They win this one';S.sub=S.win?'Everything they own needs a wash.':'Everything you own needs a wash.';busy=false;return draw()}
@@ -234,9 +234,9 @@ const leave=()=>{cfg.view=innerWidth<=600?'flat':'tilt';draw()};addEventListener
 $('walk').onclick=()=>{cfg.walk=!cfg.walk;draw()};$('cam').onclick=()=>{cfg.cam=!cfg.cam;draw()};$('burst').onclick=()=>{cfg.burst=!cfg.burst;draw()};$('snd').onclick=()=>{cfg.snd=!cfg.snd;draw()};$('new').onclick=reset;
 /* ---------- animation reel: play anything on demand ---------- */
 $('reel').innerHTML=[['robin','Robin'],['geese','Geese'],['pigeons','Pigeons'],['picnic','Picnic'],['bench','Bench'],['cart','Hot dog cart'],['dog','Dog walk'],['pram','Stroller']].map(([k,n])=>`<button class="pill" id="r-${k}" data-r="${k}">${n}</button>`).join('')+'<button class="pill" id="slow" aria-pressed="false">Half speed</button>';
-let demoBird=0;$('reel').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='slow'){speed=speed==1?.5:1;Anim.setRate(speed);b.ariaPressed=speed<1;return}
+$('reel').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='slow'){speed=speed==1?.5:1;Anim.setRate(speed);b.ariaPressed=speed<1;return}
  if(busy&&!demoing)return;const k=b.dataset.r,n=++demoing;Anim.stop();busy=true;if(cfg.view!='fill')$('duo').scrollIntoView({block:'nearest',behavior:calm?'auto':'smooth'});await wait(0);
- if(WPN[k]){const l=zone(k,34,0);await fly(k,k=='pigeons'?[l[1],l[5],l[6]]:l,'foe',true)}else{showing=true;await Anim.scene(k,$('upF'),{bird:['robin','geese','pigeons'][demoBird++%3],whose:'The',still:calm});showing=false}
+ if(WPN[k]){const l=zone(k,34,0);await fly(k,k=='pigeons'?[l[1],l[5],l[6]]:l,'foe',true)}else{showing=true;await Anim.scene(k,$('upF'),{whose:'The',still:calm});showing=false}
  if(demoing==n){demoing=0;busy=false;draw()}};
 /* ---------- pattern cards ---------- */
 const pat=(sh,z)=>`<svg class="pat" viewBox="0 0 500 500" aria-hidden="true"><rect width="500" height="500" fill="#62b87a"/>${[...Array(25).keys()].map(i=>`<rect x="${i%5*100}" y="${Math.floor(i/5)*100}" width="100" height="100" fill="${(z||sh).includes(i)?'#ffe14a99':'none'}" stroke="#fff6" stroke-width="3"/>`).join('')}${sh.map(i=>`<svg x="${i%5*100}" y="${Math.floor(i/5)*100}" width="100" height="100" viewBox="0 0 100 100">${splat(false,i)}</svg>`).join('')}</svg>`;
