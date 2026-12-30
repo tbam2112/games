@@ -212,12 +212,12 @@ dog:{dur:7,name:'dog walk',draw(c,t){const sh=S(t,2.4,2.6)*(1-S(t,3.6,3.85)),go=
  dog(c,{x:dxn,y:G+6,s:1.62,t,shake:sh,walk:go?w*1.5:null,goo:1-S(t,2.6,3.5),gooH:1-S(t,2.6,3.5),wag:t>3.8?22:7,happy:t>3.8,tongue:t>3.8,look:-1,head:t<2.3&&t>1.2?-.2:0});
  if(sh>.02){const q=rng(5);for(let i=0;i<46;i++){const life=(t*2.1+q())%1,a=q()*TAU,v=120+q()*330;c.globalAlpha=(1-life)*sh;ell(c,dxn+10+Math.cos(a)*v*life,G-120+Math.sin(a)*v*.75*life+life*life*130,9*(1-life*.5),7*(1-life*.5),'#fbf9ec')}c.globalAlpha=1}
  if(sh<.1)flies(c,px+10,G-380,t);
- bubble(c,"You've got to be\nkidding me.",440,105,S(t,.85,1.1)*(1-S(t,2.2,2.35)),390,212);bubble(c,'Bath. Home. Now.',470+dx*.5,105,S(t,4.05,4.3)*(1-S(t,6,6.2)),392+dx,212)}},
+ bubble(c,"You've got to be\nkidding me.",440,105,S(t,.85,1.1)*(1-S(t,2.2,2.35)),390,212);bubble(c,"We're going home and\nyou're taking a bath.",470+dx*.5,105,S(t,4.05,4.3)*(1-S(t,6,6.2)),462+dx,256)}},
 pram:{dur:7,name:'stroller',draw(c,t){const gig=S(t,2.4,2.6)*(1-S(t,3.7,3.9)),hood=S(t,4.0,4.4),go=Math.max(0,t-4.75),dx=go*255,w=go*9.4,x=340+dx;
  pram(c,{x:556+dx,y:G+4,s:1.7,t,roll:dx/30,hood,tip:Math.sin(t*22)*.012*gig,baby:{up:-Math.abs(Math.sin(t*11))*13*gig-gig*10,happy:gig>.1,point:gig>.3,r:Math.sin(t*9)*.08*gig-.12}});
  person(c,{...M.parent,x,y:G,s:1.6,t,goo:1,gooS:1,walk:go?w:null,lean:go?.1:hood>0&&hood<1?.14:0,face:{lid:t<.9?.05:gig>.3?.58:.4,wide:t<.9,brow:t<.9?-.5:gig>.3?.3:.8,look:[t<.9?.2:.8,t<.9?-1:gig>.2?.6:.2],mouth:'frown',talk:(t>.95&&t<2.2)||(t>4.4&&t<6),blink:blink(t)},ha:hood>0&&hood<1?[mix(50,60,Math.sin(hood*Math.PI)),mix(-14,-60,Math.sin(hood*Math.PI))]:[50,-14],hb:[56,-14]});
  flies(c,x+16,G-400,t);if(gig>.1)bubble(c,'Hee hee hee!',690,190,gig,596,G-300);
- bubble(c,'My good hat!',400,95,S(t,.9,1.15)*(1-S(t,2.2,2.35)),362,200);bubble(c,'Nap time. At home.',420+dx*.5,95,S(t,4.35,4.6)*(1-S(t,6.1,6.3)),362+dx,200)}}};
+ bubble(c,'My good hat!',400,95,S(t,.9,1.15)*(1-S(t,2.2,2.35)),362,200);bubble(c,"Let's just go home\nand take a nap.",420+dx*.5,95,S(t,4.35,4.6)*(1-S(t,6.1,6.3)),455+dx,254)}}};
 /* one frame of a scene, with iris in and out and a caption */
 function sceneFrame(c,W,H,key,t,o){const s=SCENE[key],k=Math.max(W/1000,H/720),R=Math.hypot(W,H)*.56,a=back(cl(t/.5))*cl(t/.2),r=Math.max(0,R*Math.min(1.05,t<1?a:1)*(1-inn(seg(t,s.dur-.45,s.dur))));c.save();c.beginPath();c.arc(W/2,H*.52,r,0,TAU);c.save();c.clip();
  const z=k*mix(1.0,1.045,io(cl(t/s.dur)));c.translate(W/2,H);c.scale(z,z);c.translate(-500,-720);c.drawImage(backdrop(),-200,-500);c.translate(0,-40);s.draw(c,t);
