@@ -14,6 +14,7 @@ Games/
 │   └── ...
 ├── WebGames/            # ASP.NET Core web app — hosts the games in-browser
 ├── MobileGames/         # .NET MAUI app (Android/iOS/Mac Catalyst) — same games, mobile UI, offline
+├── ParkSplat/           # Splat in the Park — standalone HTML/JS game (web/) and its tests
 ├── LocalGames/          # Downloadable desktop app (TBD) — playable offline
 └── README.md
 ```
@@ -36,6 +37,7 @@ accounts/stats stay consistent across platforms.
 | Game | Status | Description |
 |------|--------|--------------|
 | Word Game | 🚧 In progress (web, mobile) | A Wordle-style word-guessing game. Pick a word length (3-15 letters), guess within `length + 1` attempts, get per-letter feedback (correct / present / absent). |
+| Splat in the Park | 🚧 In progress (web) | Battleship with birds, designed for a half-folded phone. Runs on its own from `ParkSplat/web`; see `prototypes/park-splat/SPEC.md`. |
 
 More games to come.
 

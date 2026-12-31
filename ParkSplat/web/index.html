@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Splat in the Park</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Grandstander:wght@700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header><h1>Splat in the Park</h1><p>Battleship with birds. Hide your things in the park, then call in droppings on theirs.</p></header>
+<div class="stage"><div class="duo tilt" id="duo">
+<div class="half up"><div class="scr"><div class="view" id="upV"></div><div class="fx" id="upF"></div></div></div>
+<div class="half flat"><div class="scr"><div class="view" id="flV"></div><div class="fx" id="flF"></div></div></div>
+</div></div>
+<div class="opts">
+<fieldset><legend>View</legend><div class="seg"><button id="v-tilt">Laptop fold</button><button id="v-flat">Straight on</button><button id="v-fill">Fill screen</button></div></fieldset>
+<button class="pill" id="walk">Stroller walks</button>
+<button class="pill" id="new">New game</button>
+</div>
+<div class="birds"><div class="in"><h2>How to play</h2><p class="rule how">Drag your things around your park and tap one to turn it, then open the park. Pick a bird, tap a square in their park and press Drop. A red burst is a hit. Cover every square of something to ruin its day, and ruin all five before they ruin yours.</p><div class="tri" id="tri"></div><p class="rule">You start with one flock of geese and one of pigeons. Every eight turns, both players get one more of each. Any you saved are still yours, so spend early or hold on.</p></div></div>
+<script type="module" src="js/main.js"></script>
+</body></html>

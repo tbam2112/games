@@ -1,6 +1,7 @@
 # Splat in the Park: spec sheet
 
-Status: playable web prototype, as of 2026-12-31. No iPhone app code exists yet.
+Status: step 1 of the build plan is done. The real game is in `ParkSplat/`; make changes there. The prototype is kept as
+a reference and for its animation viewer. No phone app code exists yet.
 
 Battleship with birds, for the iPhone Duo. You hide things in your park, then take turns sending birds to poop on
 squares in the other park. Cover every square of something and you've **ruined its day**.
@@ -11,9 +12,10 @@ squares in the other park. Cover every square of something and you've **ruined i
 |---|---|
 | Working artifact (game + testing tools) | https://claude.ai/artifact/XU1y3RRhELTGdp6UHcAxJW |
 | Shareable demo (game + view settings only) | https://claude.ai/artifact/RQw7Y7trYuZULrVegwxBXF |
-| Game: rules, board, layout | `prototypes/park-splat/index.html` |
-| Birds, day-ruined scenes, player | `prototypes/park-splat/anim.js` |
-| Demo builder | `prototypes/park-splat/make_demo.py`, writes `prototypes/park-splat-demo/` (never edit that by hand) |
+| **The game** | `ParkSplat/web/`, tests in `ParkSplat/tests/` |
+| Prototype: rules, board, layout | `prototypes/park-splat/index.html` |
+| Prototype: birds and scenes | `prototypes/park-splat/anim.js` |
+| Prototype demo builder | `prototypes/park-splat/make_demo.py`, writes `prototypes/park-splat-demo/` (never edit that by hand) |
 | Branch | `claude/amazing-bell-uv1z6e` |
 
 Both artifacts are updated separately. The demo only changes when it is rebuilt and updated on purpose.
@@ -98,7 +100,7 @@ Flights last 2.3 to 4.1 seconds, scenes 7 to 7.4. Style: flat cartoon with shadi
   `UIHingeInteraction` and `UIView.GetReservedRegions`. Seen in the package, not yet run.
 - In Safari 27.1 the web fold features are reported to be behind developer flags, so the website can't rely on them.
 
-## Build plan (proposed, waiting for a go-ahead)
+## Build plan (agreed; step 1 done, step 2 next)
 
 Platforms: iPhone, Android and web. **One web game, wrapped in a .NET MAUI app for the phones.**
 
@@ -109,7 +111,7 @@ Platforms: iPhone, Android and web. **One web game, wrapped in a .NET MAUI app f
 - Trade-off: rules stay in JavaScript, not C# in `GamesCore`, because the website has to run them too.
 
 Steps:
-1. Split the page into rules, computer player, screen and animation files, with automated rules tests. Add saving a
+1. **Done.** Split the page into rules, computer player, screen and animation files, with automated rules tests. Add saving a
    game in progress and a mute button. Same look and play.
 2. Website version, installable and playable offline.
 3. MAUI app for Android and iPhone running those files.
@@ -125,10 +127,9 @@ machines list Xcode 27.1 and an iPhone Duo simulator, so they can do automatic b
 
 - [ ] Try it on a real iPhone Duo: reach, wobble, and whether the upright grid is big enough to read.
 - [ ] Two-player: same room, online or both. Not designed.
-- [ ] Go-ahead on the build plan above.
 - [ ] Final name. "Splat in the Park" is a working title.
 - [ ] More animation polish, from watching the motion. It was mostly checked as still frames.
-- [ ] Sound is simple beeps. The demo has no mute button.
+- [ ] Sound is simple beeps. The game has a mute button; the shared demo doesn't until it is updated.
 - [ ] Game length: computer-played test games mostly ran 25 to 40 turns each. Real players not measured.
 
 ## Checked so far
@@ -141,7 +142,12 @@ machines list Xcode 27.1 and an iPhone Duo simulator, so they can do automatic b
 
 ## Working on it
 
-1. Edit `index.html` or `anim.js` in `prototypes/park-splat/`.
-2. "Watch an animation" on the working artifact plays any bird or scene on its own, with half speed.
-3. `Anim.sceneFrame(ctx, w, h, key, seconds, {})` draws any single scene frame, which is handy for checking stills.
-4. Update the working artifact with both files. Run `python3 make_demo.py` and update the demo only when asked.
+Files in `ParkSplat/web/js/`: `rules.js` (rules, no screen), `computer.js`, `store.js` (saving), `sound.js`, `art.js`
+(pictures), `anim.js` (birds and scenes), `screen.js` (drawing), `main.js` (turns and taps).
+
+1. In `ParkSplat/`: `npm start` serves the game at http://localhost:8080, `npm test` runs the rules tests (Node 22, no
+   installs). Opening `index.html` straight from disk won't work, because the page uses JavaScript modules.
+2. A shot is worked out and saved before it is acted out, so closing the game mid-flight can't lose or replay a turn.
+3. `Anim.sceneFrame(ctx, w, h, key, seconds, {})` draws any single scene frame. The prototype's "Watch an animation"
+   buttons play its own copy of `anim.js`; copy changes across if you use it.
+4. Update the shared demo only when asked.

@@ -23,7 +23,8 @@ up context quickly without re-deriving it from git log.
       the on-screen keyboard works today
 - [ ] Persist wins/losses across launches (in memory only, same as web)
 
-### Splat in the Park (web prototype, iPhone Duo)
+### Splat in the Park (`ParkSplat`)
+- [ ] Step 2: installable website that plays offline (bundle the fonts)
 - [ ] Rules, decisions, links and open items are in
       `prototypes/park-splat/SPEC.md` — read it before changing the game
 
