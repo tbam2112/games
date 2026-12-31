@@ -94,15 +94,38 @@ Flights last 2.3 to 4.1 seconds, scenes 7 to 7.4. Style: flat cartoon with shadi
 - Inner screen: 7.6 inches, 1878 x 2670 at 430 ppi (Apple's specs). Each half works out to about 1878 x 1335.
 - Apple's hinge API (`DeviceHinge` in SwiftUI) needs iOS 27.1 or later. Replies on Apple's developer forum advise laying
   out around the fold with `GeometryProxy.reservedRegions(kind: .division)`, not the hinge angle. Check the current docs.
-- `MobileGames` in this repo is .NET MAUI. Whether MAUI can reach the fold features is **not checked**. That decides
-  between MAUI and a native Swift app.
-- Rules live in the page's JavaScript. This repo's convention would put them in `GamesCore` for a MAUI app.
+- .NET can reach the fold: the .NET 10 iOS 27.2 kit (`Microsoft.iOS.Ref.net10.0_27.2`) includes `UIHinge`,
+  `UIHingeInteraction` and `UIView.GetReservedRegions`. Seen in the package, not yet run.
+- In Safari 27.1 the web fold features are reported to be behind developer flags, so the website can't rely on them.
+
+## Build plan (proposed, waiting for a go-ahead)
+
+Platforms: iPhone, Android and web. **One web game, wrapped in a .NET MAUI app for the phones.**
+
+- The game stays HTML/JS, so the approved animations and layout carry over as they are. The website is those files.
+- A new MAUI app shows the same files, bundled for offline play, with `HybridWebView`. Small native parts tell the
+  game where the fold is and handle vibration, saving and pausing.
+- Separate app from `MobileGames`, so it can have its own name, icon and store page.
+- Trade-off: rules stay in JavaScript, not C# in `GamesCore`, because the website has to run them too.
+
+Steps:
+1. Split the page into rules, computer player, screen and animation files, with automated rules tests. Add saving a
+   game in progress and a mute button. Same look and play.
+2. Website version, installable and playable offline.
+3. MAUI app for Android and iPhone running those files.
+4. Duo support: lay out around the real fold; one-screen layout for ordinary phones.
+5. Try on the iPhone Duo simulator and real devices, then polish sound, icon and store pages.
+
+Two-player comes after this and needs its own design.
+
+Building: the iPhone version needs a Mac with Xcode 27.1 or later (the user has a MacBook Air). GitHub's `xcode-27`
+machines list Xcode 27.1 and an iPhone Duo simulator, so they can do automatic builds.
 
 ## Open
 
 - [ ] Try it on a real iPhone Duo: reach, wobble, and whether the upright grid is big enough to read.
 - [ ] Two-player: same room, online or both. Not designed.
-- [ ] MAUI or native Swift.
+- [ ] Go-ahead on the build plan above.
 - [ ] Final name. "Splat in the Park" is a working title.
 - [ ] More animation polish, from watching the motion. It was mostly checked as still frames.
 - [ ] Sound is simple beeps. The demo has no mute button.
