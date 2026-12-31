@@ -6,10 +6,11 @@ import { setSound, sound } from './sound.js';
 import { BIRDS, calm, draw as paint, pop, rollStroller, spots } from './screen.js';
 import { pat } from './art.js';
 import { Anim } from './anim.js';
+import { installed, setUpInstall } from './install.js';
 
 const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
 const store = createStore(), homeView = () => (innerWidth <= 600 ? 'flat' : 'tilt');
-const settings = { sound: true, walk: false, view: homeView(), ...store.loadSettings() };
+const settings = { sound: true, walk: false, view: installed() ? 'fill' : homeView(), ...store.loadSettings() };
 const SETUP = ['Set up your park', 'Drag things to move them. Tap one to turn it.'], READY = 'Pick a bird, tap their park, then Drop.';
 
 let game, run = 0, scene = false; // run goes up with every new game, so an old game's animation knows to stop
@@ -193,3 +194,4 @@ $('tri').innerHTML = [
 setSound(settings.sound);
 const saved = store.loadGame();
 if (saved) { game = saved; carryOn({ resumed: true }); } else reset();
+setUpInstall();

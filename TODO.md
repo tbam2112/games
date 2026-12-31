@@ -24,7 +24,8 @@ up context quickly without re-deriving it from git log.
 - [ ] Persist wins/losses across launches (in memory only, same as web)
 
 ### Splat in the Park (`ParkSplat`)
-- [ ] Step 2: installable website that plays offline (bundle the fonts)
+- [ ] Host the website (built and tested, installable and offline)
+- [ ] Step 3: .NET MAUI app for Android and iPhone
 - [ ] Rules, decisions, links and open items are in
       `prototypes/park-splat/SPEC.md` — read it before changing the game
 

@@ -1,6 +1,6 @@
 # Splat in the Park: spec sheet
 
-Status: step 1 of the build plan is done. The real game is in `ParkSplat/`; make changes there. The prototype is kept as
+Status: steps 1 and 2 of the build plan are done. The real game is in `ParkSplat/`; make changes there. The prototype is kept as
 a reference and for its animation viewer. No phone app code exists yet.
 
 Battleship with birds, for the iPhone Duo. You hide things in your park, then take turns sending birds to poop on
@@ -100,7 +100,7 @@ Flights last 2.3 to 4.1 seconds, scenes 7 to 7.4. Style: flat cartoon with shadi
   `UIHingeInteraction` and `UIView.GetReservedRegions`. Seen in the package, not yet run.
 - In Safari 27.1 the web fold features are reported to be behind developer flags, so the website can't rely on them.
 
-## Build plan (agreed; step 1 done, step 2 next)
+## Build plan (agreed; steps 1 and 2 done, step 3 next)
 
 Platforms: iPhone, Android and web. **One web game, wrapped in a .NET MAUI app for the phones.**
 
@@ -113,7 +113,7 @@ Platforms: iPhone, Android and web. **One web game, wrapped in a .NET MAUI app f
 Steps:
 1. **Done.** Split the page into rules, computer player, screen and animation files, with automated rules tests. Add saving a
    game in progress and a mute button. Same look and play.
-2. Website version, installable and playable offline.
+2. **Done, not hosted yet.** Website version, installable and playable offline.
 3. MAUI app for Android and iPhone running those files.
 4. Duo support: lay out around the real fold; one-screen layout for ordinary phones.
 5. Try on the iPhone Duo simulator and real devices, then polish sound, icon and store pages.
@@ -127,6 +127,8 @@ machines list Xcode 27.1 and an iPhone Duo simulator, so they can do automatic b
 
 - [ ] Try it on a real iPhone Duo: reach, wobble, and whether the upright grid is big enough to read.
 - [ ] Two-player: same room, online or both. Not designed.
+- [ ] Where to host the website. It needs an https address; any plain file host works, also in a subfolder.
+- [ ] On a wide full screen (Duo size) the sky art shows mostly trees. Fix with the Duo layout in step 4.
 - [ ] Final name. "Splat in the Park" is a working title.
 - [ ] More animation polish, from watching the motion. It was mostly checked as still frames.
 - [ ] Sound is simple beeps. The game has a mute button; the shared demo doesn't until it is updated.
@@ -143,11 +145,15 @@ machines list Xcode 27.1 and an iPhone Duo simulator, so they can do automatic b
 ## Working on it
 
 Files in `ParkSplat/web/js/`: `rules.js` (rules, no screen), `computer.js`, `store.js` (saving), `sound.js`, `art.js`
-(pictures), `anim.js` (birds and scenes), `screen.js` (drawing), `main.js` (turns and taps).
+(pictures), `anim.js` (birds and scenes), `screen.js` (drawing), `main.js` (turns and taps), `install.js` (installing and
+offline). Fonts are bundled (Figtree and Grandstander, Open Font License).
 
 1. In `ParkSplat/`: `npm start` serves the game at http://localhost:8080, `npm test` runs the rules tests (Node 22, no
    installs). Opening `index.html` straight from disk won't work, because the page uses JavaScript modules.
 2. A shot is worked out and saved before it is acted out, so closing the game mid-flight can't lose or replay a turn.
 3. `Anim.sceneFrame(ctx, w, h, key, seconds, {})` draws any single scene frame. The prototype's "Watch an animation"
    buttons play its own copy of `anim.js`; copy changes across if you use it.
-4. Update the shared demo only when asked.
+4. After changing anything in `web/`, run `npm run stamp`. It updates the offline copy's file list and version in
+   `sw.js`; without it, players who already have the game keep the old one. `npm test` fails if you forget.
+5. Players get a new version the second time they open the game after it is released.
+6. Update the shared demo only when asked.
