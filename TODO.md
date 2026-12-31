@@ -23,6 +23,10 @@ up context quickly without re-deriving it from git log.
       the on-screen keyboard works today
 - [ ] Persist wins/losses across launches (in memory only, same as web)
 
+### Splat in the Park (web prototype, iPhone Duo)
+- [ ] Rules, decisions, links and open items are in
+      `prototypes/park-splat/SPEC.md` — read it before changing the game
+
 ### New platforms (not started)
 - [ ] `LocalGames` (desktop, offline-first — needs local storage that syncs
       when a connection is available)
